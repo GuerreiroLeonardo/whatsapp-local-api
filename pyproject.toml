@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wa-cli"
+version = "0.1.0"
+description = "CLI para controlar um WhatsApp via Evolution API (POC)"
+requires-python = ">=3.10"
+dependencies = ["click>=8.1", "httpx>=0.27", "python-dotenv>=1.0"]
+
+[project.scripts]
+wa = "wa_cli.cli:main"
+
+[tool.setuptools]
+packages = ["wa_cli"]
