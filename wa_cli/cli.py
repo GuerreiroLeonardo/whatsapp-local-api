@@ -122,8 +122,12 @@ def inbox(obj: Context, limit: int) -> None:
 def read(obj: Context, target: str, limit: int, mark_read: bool) -> None:
     """Histórico de uma conversa (número ou JID)."""
     jid = to_jid(target)
-    messages = [simplify_message(m) for m in obj.client.find_messages(jid, limit)]
-    messages.sort(key=lambda m: int(m["timestamp"] or 0))
+    # findMessages returns the same message twice (history sync + live upsert); keep one per id.
+    unique = {}
+    for raw in obj.client.find_messages(jid, limit * 2):
+        message = simplify_message(raw)
+        unique.setdefault(message["id"] or id(raw), message)
+    messages = sorted(unique.values(), key=lambda m: int(m["timestamp"] or 0))[-limit:]
     if mark_read:
         incoming = [m["id"] for m in messages if not m["fromMe"] and m["id"]]
         if incoming:
