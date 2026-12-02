@@ -45,6 +45,7 @@ def simplify_message(message: dict) -> dict:
         "fromMe": key.get("fromMe", False),
         "remoteJid": key.get("remoteJid"),
         "pushName": message.get("pushName"),
+        "type": message.get("messageType"),
         "when": format_timestamp(message.get("messageTimestamp")),
         "timestamp": message.get("messageTimestamp"),
         "text": message_text(message),

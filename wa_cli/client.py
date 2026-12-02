@@ -79,6 +79,13 @@ class EvolutionClient:
             "readMessages": [{"remoteJid": jid, "fromMe": False, "id": mid} for mid in message_ids],
         })
 
+    def get_media(self, message_id: str) -> dict:
+        """Returns {"base64", "mimetype", ...} for an image/audio/video/document message."""
+        return self._request("POST", f"/chat/getBase64FromMediaMessage/{self.instance}", {
+            "message": {"key": {"id": message_id}},
+            "convertToMp4": False,
+        })
+
     # message
     def send_text(self, target: str, text: str) -> Any:
         number = target if "@" in target else "".join(ch for ch in target if ch.isdigit())

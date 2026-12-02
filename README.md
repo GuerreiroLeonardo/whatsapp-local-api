@@ -25,6 +25,8 @@ se expirar, rodar `wa connect` de novo. Antes de subir: `cp .env.example .env` e
 | `wa inbox` | conversas individuais em que a última mensagem é do contato |
 | `wa chats [--unread] [--groups]` | conversas recentes |
 | `wa read <numero\|jid> [--limit 20] [--mark-read]` | histórico da conversa |
+| `wa read <numero\|jid> --transcribe` | idem, com os áudios transcritos |
+| `wa transcribe <message_id>` | transcreve um áudio específico |
 | `wa contacts --search nome` | busca contato |
 | `wa send <numero\|jid> "texto" [--yes]` | envia texto (pede confirmação sem `--yes`) |
 | `wa logout` | desconecta o aparelho |
@@ -32,10 +34,31 @@ se expirar, rodar `wa connect` de novo. Antes de subir: `cp .env.example .env` e
 Toda saída aceita `--json` antes do comando: `wa --json inbox`.
 Número no formato DDI+DDD+número: `5511999999999`.
 
+## Transcrição de áudio (opcional)
+
+Local, com [whisper.cpp](https://github.com/ggml-org/whisper.cpp) (Metal no Apple Silicon); o
+áudio não sai da máquina. Precisa de `ffmpeg` para converter o Opus do WhatsApp em WAV 16 kHz.
+
+```bash
+brew install whisper-cpp ffmpeg
+mkdir -p ~/.cache/whisper-cpp && curl -L -o ~/.cache/whisper-cpp/ggml-large-v3-turbo-q5_0.bin \
+  https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin
+```
+
+Outro modelo: `WHISPER_MODEL=/caminho/modelo.bin` no `.env`. O `large-v3-turbo-q5_0` (547 MB)
+foi escolhido por qualidade em pt-BR com pouco disco; ~10 s por áudio curto num M2 Pro, a maior
+parte carregando o modelo a cada chamada.
+
+## Testes
+
+```bash
+.venv/bin/pip install -e '.[dev]' && .venv/bin/pytest
+```
+
 ## Fluxo de resposta com IA
 
 1. `wa --json inbox` → lista quem está esperando resposta.
-2. `wa --json read <jid> --limit 30` → contexto da conversa.
+2. `wa --json read <jid> --limit 30 --transcribe` → contexto da conversa, com áudios em texto.
 3. Claude redige a resposta; **você aprova**; `wa send <jid> "..." --yes`.
 
 ## Decisões

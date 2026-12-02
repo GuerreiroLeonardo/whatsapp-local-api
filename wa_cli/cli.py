@@ -7,12 +7,22 @@ import click
 from .client import EvolutionClient, EvolutionError, to_jid
 from .config import PROJECT_ROOT, ConfigError, load_settings
 from .formatting import emit_json, simplify_chat, simplify_message
+from .transcription import TranscriptionError, WhisperCppTranscriber
 
 
 class Context:
     def __init__(self, as_json: bool):
         self.as_json = as_json
-        self.client = EvolutionClient(load_settings())
+        settings = load_settings()
+        self.client = EvolutionClient(settings)
+        self.transcriber = WhisperCppTranscriber(settings.whisper_model)
+
+    def transcribe_message(self, message_id: str) -> str:
+        media = self.client.get_media(message_id)
+        try:
+            return self.transcriber.transcribe(base64.b64decode(media["base64"]))
+        except TranscriptionError as error:
+            raise click.ClickException(str(error)) from error
 
     def out(self, data, render) -> None:
         if self.as_json:
@@ -118,8 +128,9 @@ def inbox(obj: Context, limit: int) -> None:
 @click.argument("target")
 @click.option("--limit", default=20, show_default=True)
 @click.option("--mark-read", is_flag=True, help="Marca as mensagens recebidas como lidas.")
+@click.option("--transcribe", is_flag=True, help="Transcreve os áudios com Whisper local.")
 @click.pass_obj
-def read(obj: Context, target: str, limit: int, mark_read: bool) -> None:
+def read(obj: Context, target: str, limit: int, mark_read: bool, transcribe: bool) -> None:
     """Histórico de uma conversa (número ou JID)."""
     jid = to_jid(target)
     # findMessages returns the same message twice (history sync + live upsert); keep one per id.
@@ -128,6 +139,10 @@ def read(obj: Context, target: str, limit: int, mark_read: bool) -> None:
         message = simplify_message(raw)
         unique.setdefault(message["id"] or id(raw), message)
     messages = sorted(unique.values(), key=lambda m: int(m["timestamp"] or 0))[-limit:]
+    if transcribe:
+        for message in messages:
+            if message["type"] == "audioMessage" and message["id"]:
+                message["text"] = f"[áudio] {obj.transcribe_message(message['id'])}"
     if mark_read:
         incoming = [m["id"] for m in messages if not m["fromMe"] and m["id"]]
         if incoming:
@@ -139,6 +154,15 @@ def read(obj: Context, target: str, limit: int, mark_read: bool) -> None:
             click.echo(f"{m['when']}  {who}: {m['text']}")
 
     obj.out(messages, render)
+
+
+@cli.command()
+@click.argument("message_id")
+@click.pass_obj
+def transcribe(obj: Context, message_id: str) -> None:
+    """Transcreve um áudio pelo id da mensagem (veja com `wa --json read`)."""
+    text = obj.transcribe_message(message_id)
+    obj.out({"id": message_id, "text": text}, lambda d: click.echo(d["text"]))
 
 
 @cli.command()
