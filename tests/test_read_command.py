@@ -34,7 +34,7 @@ class FakeClient:
 class FakeTranscriber:
     def transcribe(self, audio: bytes) -> str:
         assert audio == b"opus"
-        return "tô indo pra casa"
+        return "texto transcrito"
 
 
 @pytest.fixture
@@ -67,7 +67,7 @@ def test_duplicated_records_are_shown_once_in_time_order(run_cli):
 def test_transcribe_replaces_only_audio_text(run_cli):
     messages, client = run_cli([TEXT, AUDIO], "--transcribe")
 
-    assert [m["text"] for m in messages] == ["[áudio] tô indo pra casa", "oi"]
+    assert [m["text"] for m in messages] == ["[áudio] texto transcrito", "oi"]
     assert client.media_requests == ["B"]
 
 
@@ -81,7 +81,7 @@ def test_without_flag_audio_is_not_downloaded(run_cli):
 @pytest.mark.parametrize("target, expected", [
     ("+55 (11) 99999-9999", "5511999999999@s.whatsapp.net"),
     ("120363@g.us", "120363@g.us"),
-    ("70983041945673@lid", "70983041945673@lid"),
+    ("12345678901234@lid", "12345678901234@lid"),
 ])
 def test_to_jid(target, expected):
     assert to_jid(target) == expected

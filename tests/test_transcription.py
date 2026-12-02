@@ -26,11 +26,11 @@ def model(tmp_path: Path) -> Path:
 
 def test_converts_to_16k_wav_then_joins_whisper_lines(model):
     calls = []
-    run = fake_run({"ffmpeg": ok(), "whisper-cli": ok("\n Oi amor,\n tô indo.\n\n")}, calls)
+    run = fake_run({"ffmpeg": ok(), "whisper-cli": ok("\n Bom dia,\n tudo certo.\n\n")}, calls)
 
     text = WhisperCppTranscriber(model, run=run).transcribe(b"opus")
 
-    assert text == "Oi amor, tô indo."
+    assert text == "Bom dia, tudo certo."
     ffmpeg, whisper = calls
     assert ffmpeg[ffmpeg.index("-ar") + 1] == "16000"
     assert whisper[whisper.index("-l") + 1] == "pt"
