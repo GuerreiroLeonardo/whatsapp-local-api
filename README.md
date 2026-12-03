@@ -29,6 +29,7 @@ se expirar, rodar `wa connect` de novo. Antes de subir: `cp .env.example .env` e
 | `wa transcribe <message_id>` | transcreve um áudio específico |
 | `wa contacts --search nome` | busca contato |
 | `wa send <numero\|jid> "texto" [--yes]` | envia texto (pede confirmação sem `--yes`) |
+| `wa send-file <numero\|jid> <arquivo> [--caption "..."] [--yes]` | envia arquivo (PDF, imagem, vídeo) |
 | `wa logout` | desconecta o aparelho |
 
 Toda saída aceita `--json` antes do comando: `wa --json inbox`.
@@ -69,6 +70,9 @@ parte carregando o modelo a cada chamada.
   `/cli-anything` depois apontando para as docs da Evolution se quiser cobrir a API toda.
 - **Polling, não webhook.** Para responder sob demanda não precisa de servidor recebendo
   eventos. Webhook (`MESSAGES_UPSERT`) entra se quiser resposta automática.
+- **Arquivo vai em base64, não em URL.** A API roda no Docker, e lá `localhost` é o
+  container; URL de arquivo da máquina só funcionaria via `host.docker.internal`. Imagem e
+  vídeo vão como `image`/`video` (aparecem inline); o resto vai como `document`.
 - **Porta 8091 em loopback.** 8080 já estava em uso; a API key é a única auth, então não
   expor na rede.
 

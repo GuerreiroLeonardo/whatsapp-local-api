@@ -1,6 +1,7 @@
 import base64
 import subprocess
 import sys
+from pathlib import Path
 
 import click
 
@@ -189,6 +190,21 @@ def send(obj: Context, target: str, text: str, yes: bool) -> None:
     if not yes:
         click.confirm(f"Enviar para {target}:\n---\n{text}\n---\nConfirmar?", abort=True)
     result = obj.client.send_text(target, text)
+    obj.out(result, lambda d: click.echo(f"Enviado ({(d.get('key') or {}).get('id')})."))
+
+
+@cli.command("send-file")
+@click.argument("target")
+@click.argument("path", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--caption", default="", help="Legenda enviada junto com o arquivo.")
+@click.option("--yes", is_flag=True, help="Não pede confirmação.")
+@click.pass_obj
+def send_file(obj: Context, target: str, path: Path, caption: str, yes: bool) -> None:
+    """Envia um arquivo (PDF, imagem, vídeo, etc.) para um número ou JID."""
+    if not yes:
+        legenda = f"\nLegenda: {caption}" if caption else ""
+        click.confirm(f"Enviar {path.name} para {target}?{legenda}", abort=True)
+    result = obj.client.send_file(target, path, caption)
     obj.out(result, lambda d: click.echo(f"Enviado ({(d.get('key') or {}).get('id')})."))
 
 

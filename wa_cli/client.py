@@ -1,3 +1,6 @@
+import base64
+import mimetypes
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -10,6 +13,16 @@ class EvolutionError(Exception):
         super().__init__(f"Evolution API respondeu {status}: {detail}")
         self.status = status
         self.detail = detail
+
+
+def to_number(target: str) -> str:
+    return target if "@" in target else "".join(ch for ch in target if ch.isdigit())
+
+
+def media_type_for(mimetype: str) -> str:
+    """WhatsApp shows image/video inline; anything else (PDF, zip, audio file) goes as document."""
+    kind = mimetype.split("/", 1)[0]
+    return kind if kind in ("image", "video") else "document"
 
 
 def to_jid(target: str) -> str:
@@ -88,8 +101,19 @@ class EvolutionClient:
 
     # message
     def send_text(self, target: str, text: str) -> Any:
-        number = target if "@" in target else "".join(ch for ch in target if ch.isdigit())
         return self._request("POST", f"/message/sendText/{self.instance}", {
-            "number": number,
+            "number": to_number(target),
             "text": text,
+        })
+
+    def send_file(self, target: str, path: Path, caption: str = "") -> Any:
+        """Sends a local file as base64: the API runs in Docker and can't reach host URLs."""
+        mimetype = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+        return self._request("POST", f"/message/sendMedia/{self.instance}", {
+            "number": to_number(target),
+            "mediatype": media_type_for(mimetype),
+            "mimetype": mimetype,
+            "fileName": path.name,
+            "caption": caption,
+            "media": base64.b64encode(path.read_bytes()).decode(),
         })
