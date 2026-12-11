@@ -8,6 +8,7 @@ import click
 from .client import EvolutionClient, EvolutionError, to_jid
 from .config import PROJECT_ROOT, ConfigError, load_settings
 from .formatting import emit_json, simplify_chat, simplify_message
+from .media_files import free_path, media_file_name
 from .transcription import TranscriptionError, WhisperCppTranscriber
 
 
@@ -164,6 +165,26 @@ def transcribe(obj: Context, message_id: str) -> None:
     """Transcreve um áudio pelo id da mensagem (veja com `wa --json read`)."""
     text = obj.transcribe_message(message_id)
     obj.out({"id": message_id, "text": text}, lambda d: click.echo(d["text"]))
+
+
+@cli.command()
+@click.argument("message_id")
+@click.option("--dir", "folder", default=".", show_default=True,
+              type=click.Path(file_okay=False, path_type=Path), help="Pasta de destino.")
+@click.pass_obj
+def download(obj: Context, message_id: str, folder: Path) -> None:
+    """Baixa documento, imagem, vídeo ou áudio pelo id da mensagem (veja com `wa --json read`)."""
+    message = obj.client.find_message(message_id)
+    if message is None:
+        raise click.ClickException(f"Mensagem {message_id} não encontrada.")
+    media = obj.client.get_media(message_id)
+    if not media.get("base64"):
+        raise click.ClickException(f"Mensagem {message_id} não tem mídia para baixar.")
+    folder.mkdir(parents=True, exist_ok=True)
+    target = free_path(folder, media_file_name(message, message_id, media.get("mimetype")))
+    target.write_bytes(base64.b64decode(media["base64"]))
+    obj.out({"id": message_id, "path": str(target), "bytes": target.stat().st_size},
+            lambda d: click.echo(f"{d['path']} ({d['bytes']} bytes)"))
 
 
 @cli.command()

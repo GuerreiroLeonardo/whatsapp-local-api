@@ -84,6 +84,13 @@ class EvolutionClient:
         })
         return result.get("messages", {}).get("records", [])
 
+    def find_message(self, message_id: str) -> dict | None:
+        result = self._request("POST", f"/chat/findMessages/{self.instance}", {
+            "where": {"key": {"id": message_id}},
+        })
+        records = result.get("messages", {}).get("records", [])
+        return records[0] if records else None
+
     def find_contacts(self) -> list[dict]:
         return self._request("POST", f"/chat/findContacts/{self.instance}", {"where": {}})
 

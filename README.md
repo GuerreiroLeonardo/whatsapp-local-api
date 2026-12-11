@@ -27,6 +27,7 @@ se expirar, rodar `wa connect` de novo. Antes de subir: `cp .env.example .env` e
 | `wa read <numero\|jid> [--limit 20] [--mark-read]` | histórico da conversa |
 | `wa read <numero\|jid> --transcribe` | idem, com os áudios transcritos |
 | `wa transcribe <message_id>` | transcreve um áudio específico |
+| `wa download <message_id> [--dir pasta]` | baixa documento, imagem, vídeo ou áudio recebido |
 | `wa contacts --search nome` | busca contato |
 | `wa send <numero\|jid> "texto" [--yes]` | envia texto (pede confirmação sem `--yes`) |
 | `wa send-file <numero\|jid> <arquivo> [--caption "..."] [--yes]` | envia arquivo (PDF, imagem, vídeo) |
