@@ -5,7 +5,7 @@ from pathlib import Path
 
 import click
 
-from .client import EvolutionClient, EvolutionError, to_jid
+from .client import EvolutionClient, EvolutionError, apply_mentions, to_jid
 from .config import PROJECT_ROOT, ConfigError, load_settings
 from .formatting import emit_json, simplify_chat, simplify_message
 from .media_files import free_path, media_file_name
@@ -204,14 +204,33 @@ def contacts(obj: Context, search: str, limit: int) -> None:
 @cli.command()
 @click.argument("target")
 @click.argument("text")
+@click.option("--mention", "mentions", multiple=True,
+              help="Marca alguém no grupo (número ou JID, veja `wa members`). Repetível.")
 @click.option("--yes", is_flag=True, help="Não pede confirmação.")
 @click.pass_obj
-def send(obj: Context, target: str, text: str, yes: bool) -> None:
+def send(obj: Context, target: str, text: str, mentions: tuple[str, ...], yes: bool) -> None:
     """Envia texto para um número (DDI+DDD+número) ou JID."""
+    text, mentioned = apply_mentions(text, mentions)
     if not yes:
         click.confirm(f"Enviar para {target}:\n---\n{text}\n---\nConfirmar?", abort=True)
-    result = obj.client.send_text(target, text)
+    result = obj.client.send_text(target, text, mentioned)
     obj.out(result, lambda d: click.echo(f"Enviado ({(d.get('key') or {}).get('id')})."))
+
+
+@cli.command()
+@click.argument("group")
+@click.pass_obj
+def members(obj: Context, group: str) -> None:
+    """Participantes de um grupo, com o id para usar em `send --mention`."""
+    contacts = {c.get("remoteJid"): c.get("pushName") for c in obj.client.find_contacts()}
+    items = [{
+        "id": p.get("id"),
+        "phone": (p.get("phoneNumber") or "").split("@")[0] or None,
+        "name": p.get("name") or contacts.get(p.get("phoneNumber")) or contacts.get(p.get("id")),
+        "admin": p.get("admin"),
+    } for p in obj.client.group_participants(group)]
+    obj.out(items, lambda d: [click.echo(
+        f"{m['name'] or '-'}  {m['phone'] or ''}  [{m['id']}]{'  admin' if m['admin'] else ''}") for m in d])
 
 
 @cli.command("send-file")

@@ -19,6 +19,17 @@ def to_number(target: str) -> str:
     return target if "@" in target else "".join(ch for ch in target if ch.isdigit())
 
 
+def apply_mentions(text: str, mentions: tuple[str, ...]) -> tuple[str, list[str]]:
+    """WhatsApp só marca quem aparece como "@<id>" no texto E na lista mentioned.
+
+    Aceita número (qualquer formato) ou JID; grupos novos usam @lid, que vai inteiro.
+    Quem não estiver no texto entra no começo, na ordem dada.
+    """
+    ids = [m if "@" in m else to_number(m) for m in mentions]
+    missing = [f"@{i.split('@')[0]}" for i in ids if f"@{i.split('@')[0]}" not in text]
+    return (" ".join(missing) + " " + text if missing else text), ids
+
+
 def media_type_for(mimetype: str) -> str:
     """WhatsApp shows image/video inline; anything else (PDF, zip, audio file) goes as document."""
     kind = mimetype.split("/", 1)[0]
@@ -107,11 +118,15 @@ class EvolutionClient:
         })
 
     # message
-    def send_text(self, target: str, text: str) -> Any:
-        return self._request("POST", f"/message/sendText/{self.instance}", {
-            "number": to_number(target),
-            "text": text,
-        })
+    def send_text(self, target: str, text: str, mentioned: list[str] | None = None) -> Any:
+        body: dict[str, Any] = {"number": to_number(target), "text": text}
+        if mentioned:
+            body["mentioned"] = mentioned
+        return self._request("POST", f"/message/sendText/{self.instance}", body)
+
+    def group_participants(self, group_jid: str) -> list[dict]:
+        result = self._request("GET", f"/group/participants/{self.instance}?groupJid={group_jid}")
+        return result.get("participants", []) if isinstance(result, dict) else result
 
     def send_file(self, target: str, path: Path, caption: str = "") -> Any:
         """Sends a local file as base64: the API runs in Docker and can't reach host URLs."""

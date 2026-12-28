@@ -29,7 +29,8 @@ se expirar, rodar `wa connect` de novo. Antes de subir: `cp .env.example .env` e
 | `wa transcribe <message_id>` | transcreve um áudio específico |
 | `wa download <message_id> [--dir pasta]` | baixa documento, imagem, vídeo ou áudio recebido |
 | `wa contacts --search nome` | busca contato |
-| `wa send <numero\|jid> "texto" [--yes]` | envia texto (pede confirmação sem `--yes`) |
+| `wa send <numero\|jid> "texto" [--mention <numero\|jid>]... [--yes]` | envia texto (pede confirmação sem `--yes`); `--mention` marca a pessoa no grupo |
+| `wa members <jid-do-grupo>` | participantes do grupo, com o id para o `--mention` |
 | `wa send-file <numero\|jid> <arquivo> [--caption "..."] [--yes]` | envia arquivo (PDF, imagem, vídeo) |
 | `wa logout` | desconecta o aparelho |
 
