@@ -124,6 +124,13 @@ class EvolutionClient:
             body["mentioned"] = mentioned
         return self._request("POST", f"/message/sendText/{self.instance}", body)
 
+    def send_reaction(self, key: dict, emoji: str) -> Any:
+        """Reage a uma mensagem; emoji vazio remove a reação. A key precisa de remoteJid, fromMe e id."""
+        return self._request("POST", f"/message/sendReaction/{self.instance}", {
+            "key": {"remoteJid": key["remoteJid"], "fromMe": bool(key.get("fromMe")), "id": key["id"]},
+            "reaction": emoji,
+        })
+
     def group_participants(self, group_jid: str) -> list[dict]:
         result = self._request("GET", f"/group/participants/{self.instance}?groupJid={group_jid}")
         return result.get("participants", []) if isinstance(result, dict) else result

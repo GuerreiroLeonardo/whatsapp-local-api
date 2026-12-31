@@ -218,6 +218,21 @@ def send(obj: Context, target: str, text: str, mentions: tuple[str, ...], yes: b
 
 
 @cli.command()
+@click.argument("message_id")
+@click.argument("emoji", default="👍")
+@click.option("--remove", is_flag=True, help="Remove a reação.")
+@click.pass_obj
+def react(obj: Context, message_id: str, emoji: str, remove: bool) -> None:
+    """Reage a uma mensagem pelo id (veja com `wa --json read`). Padrão: 👍."""
+    message = obj.client.find_message(message_id)
+    if message is None or not (message.get("key") or {}).get("remoteJid"):
+        raise click.ClickException(f"Mensagem {message_id} não encontrada.")
+    reaction = "" if remove else emoji
+    result = obj.client.send_reaction(message["key"], reaction)
+    obj.out(result, lambda d: click.echo("Reação removida." if remove else f"Reagi {reaction}."))
+
+
+@cli.command()
 @click.argument("group")
 @click.pass_obj
 def members(obj: Context, group: str) -> None:

@@ -31,6 +31,7 @@ se expirar, rodar `wa connect` de novo. Antes de subir: `cp .env.example .env` e
 | `wa contacts --search nome` | busca contato |
 | `wa send <numero\|jid> "texto" [--mention <numero\|jid>]... [--yes]` | envia texto (pede confirmação sem `--yes`); `--mention` marca a pessoa no grupo |
 | `wa members <jid-do-grupo>` | participantes do grupo, com o id para o `--mention` |
+| `wa react <id> [emoji] [--remove]` | reage a uma mensagem (padrão 👍) |
 | `wa send-file <numero\|jid> <arquivo> [--caption "..."] [--yes]` | envia arquivo (PDF, imagem, vídeo) |
 | `wa logout` | desconecta o aparelho |
 
